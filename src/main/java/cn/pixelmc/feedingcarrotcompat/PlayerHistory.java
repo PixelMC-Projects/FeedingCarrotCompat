@@ -26,11 +26,15 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.common.util.FakePlayer;
 
 final class PlayerHistory {
-    private static final Pattern LOGIN = Pattern.compile("PlayerList/\\]: ([A-Za-z0-9_]{1,16})\\[([^\\]]+)\\] logged in with entity id");
-    private static final Pattern PROFILE = Pattern.compile("UUID of player ([A-Za-z0-9_]{1,16}) is ([a-fA-F0-9-]{36})");
-    private static final Set<String> BOT_CLASSES = Set.of(
-            "dev.dubhe.curtain.features.player.patches.EntityPlayerMPFake",
-            "carpet.patches.EntityPlayerMPFake");
+    private static final Pattern LOGIN =
+            Pattern.compile(
+                    "PlayerList/\\]: ([A-Za-z0-9_]{1,16})\\[([^\\]]+)\\] logged in with entity id");
+    private static final Pattern PROFILE =
+            Pattern.compile("UUID of player ([A-Za-z0-9_]{1,16}) is ([a-fA-F0-9-]{36})");
+    private static final Set<String> BOT_CLASSES =
+            Set.of(
+                    "dev.dubhe.curtain.features.player.patches.EntityPlayerMPFake",
+                    "carpet.patches.EntityPlayerMPFake");
 
     static boolean isFake(ServerPlayer player) {
         if (player instanceof FakePlayer) return true;
@@ -60,8 +64,10 @@ final class PlayerHistory {
         Path logs = server.getFile("logs").toPath();
         if (Files.isDirectory(logs)) {
             try (var files = Files.list(logs)) {
-                for (Path file : files.filter(p -> p.getFileName().toString().matches(".*\\.log(\\.gz)?"))
-                        .sorted(Comparator.comparing(p -> p.getFileName().toString())).toList()) {
+                for (Path file :
+                        files.filter(p -> p.getFileName().toString().matches(".*\\.log(\\.gz)?"))
+                                .sorted(Comparator.comparing(p -> p.getFileName().toString()))
+                                .toList()) {
                     readLog(file, ids, names, humanNames, botNames);
                 }
             } catch (IOException error) {
@@ -87,7 +93,9 @@ final class PlayerHistory {
         Path residents = server.getWorldPath(LevelResource.ROOT).resolve("fake_player.gca.json");
         if (Files.isRegularFile(residents)) {
             try (var reader = Files.newBufferedReader(residents)) {
-                JsonParser.parseReader(reader).getAsJsonObject().keySet()
+                JsonParser.parseReader(reader)
+                        .getAsJsonObject()
+                        .keySet()
                         .forEach(name -> botNames.add(name.toLowerCase(Locale.ROOT)));
             } catch (IOException | RuntimeException error) {
                 LogUtils.getLogger().warn("[Feeding] Could not read Curtain resident names", error);
@@ -99,28 +107,41 @@ final class PlayerHistory {
         }
         if (Files.isDirectory(playerData)) {
             try (var files = Files.list(playerData)) {
-                for (Path file : files.filter(p -> p.getFileName().toString().endsWith(".dat")).toList()) {
+                for (Path file :
+                        files.filter(p -> p.getFileName().toString().endsWith(".dat")).toList()) {
                     try {
                         String filename = file.getFileName().toString();
                         UUID id = UUID.fromString(filename.substring(0, filename.length() - 4));
                         String name = names.getOrDefault(id, id.toString());
                         data.remember(id, name, humanNames.contains(name.toLowerCase(Locale.ROOT)));
-                    } catch (IllegalArgumentException ignored) { /* Not a UUID player file. */ }
+                    } catch (IllegalArgumentException ignored) {
+                        /* Not a UUID player file. */
+                    }
                 }
             } catch (IOException error) {
                 LogUtils.getLogger().warn("[Feeding] Could not enumerate saved players", error);
             }
         }
         data.finishImport();
-        LogUtils.getLogger().info("[Feeding] Imported {} historical real/unknown player profiles; excluded {} bot names",
-                data.players().size(), botNames.stream().filter(name -> !humanNames.contains(name)).count());
+        LogUtils.getLogger()
+                .info(
+                        "[Feeding] Imported {} historical real/unknown player profiles; excluded {} bot names",
+                        data.players().size(),
+                        botNames.stream().filter(name -> !humanNames.contains(name)).count());
     }
 
-    private static void readLog(Path file, Map<String, UUID> ids, Map<UUID, String> names,
-            Set<String> humans, Set<String> bots) {
+    private static void readLog(
+            Path file,
+            Map<String, UUID> ids,
+            Map<UUID, String> names,
+            Set<String> humans,
+            Set<String> bots) {
         try (InputStream input = Files.newInputStream(file);
-             InputStream decoded = file.toString().endsWith(".gz") ? new GZIPInputStream(input) : input;
-             BufferedReader reader = new BufferedReader(new InputStreamReader(decoded, StandardCharsets.UTF_8))) {
+                InputStream decoded =
+                        file.toString().endsWith(".gz") ? new GZIPInputStream(input) : input;
+                BufferedReader reader =
+                        new BufferedReader(
+                                new InputStreamReader(decoded, StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 Matcher profile = PROFILE.matcher(line);
@@ -134,12 +155,18 @@ final class PlayerHistory {
                 if (login.find()) {
                     String name = login.group(1).toLowerCase(Locale.ROOT);
                     String address = login.group(2);
-                    if (address.equals("local") || address.equals("null") || address.contains("embedded")) bots.add(name);
+                    if (address.equals("local")
+                            || address.equals("null")
+                            || address.contains("embedded")) bots.add(name);
                     else humans.add(name);
                 }
             }
         } catch (IOException | RuntimeException error) {
-            LogUtils.getLogger().warn("[Feeding] Could not import login history from {}", file.getFileName(), error);
+            LogUtils.getLogger()
+                    .warn(
+                            "[Feeding] Could not import login history from {}",
+                            file.getFileName(),
+                            error);
         }
     }
 

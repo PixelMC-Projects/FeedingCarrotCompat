@@ -24,7 +24,10 @@ public final class FeedingSettingsScreen extends Screen {
     private String query = "";
     private Component status = Component.empty();
 
-    public FeedingSettingsScreen() { super(text("title")); }
+    public FeedingSettingsScreen() {
+        super(text("title"));
+    }
+
     private static Component text(String key, Object... args) {
         return Component.translatable("screen.feedingcarrotcompat." + key, args);
     }
@@ -36,21 +39,43 @@ public final class FeedingSettingsScreen extends Screen {
         search.setMaxLength(64);
         search.setHint(text("search"));
         search.setValue(query);
-        search.setResponder(value -> {
-            query = value;
-            page = 0;
-            searchDelay = 6;
-        });
-        refresh = addRenderableWidget(Button.builder(text("refresh"), button -> request())
-                .bounds(left + panel - 68, 46, 68, 20).build());
+        search.setResponder(
+                value -> {
+                    query = value;
+                    page = 0;
+                    searchDelay = 6;
+                });
+        refresh =
+                addRenderableWidget(
+                        Button.builder(text("refresh"), button -> request())
+                                .bounds(left + panel - 68, 46, 68, 20)
+                                .build());
         list = addRenderableWidget(new PlayerList(panel, 74, height - 76));
         list.setLeftPos(left);
-        previous = addRenderableWidget(Button.builder(Component.literal("<"), button -> { --page; request(); })
-                .bounds(left, height - 68, 30, 20).build());
-        next = addRenderableWidget(Button.builder(Component.literal(">"), button -> { ++page; request(); })
-                .bounds(left + panel - 30, height - 68, 30, 20).build());
-        addRenderableWidget(Button.builder(text("done"), button -> onClose())
-                .bounds(width / 2 - 60, height - 25, 120, 20).build());
+        previous =
+                addRenderableWidget(
+                        Button.builder(
+                                        Component.literal("<"),
+                                        button -> {
+                                            --page;
+                                            request();
+                                        })
+                                .bounds(left, height - 68, 30, 20)
+                                .build());
+        next =
+                addRenderableWidget(
+                        Button.builder(
+                                        Component.literal(">"),
+                                        button -> {
+                                            ++page;
+                                            request();
+                                        })
+                                .bounds(left + panel - 30, height - 68, 30, 20)
+                                .build());
+        addRenderableWidget(
+                Button.builder(text("done"), button -> onClose())
+                        .bounds(width / 2 - 60, height - 25, 120, 20)
+                        .build());
         if (snapshot != null) fillList();
         request();
     }
@@ -94,7 +119,8 @@ public final class FeedingSettingsScreen extends Screen {
     private void fillList() {
         double scroll = list.getScrollAmount();
         list.reset();
-        if (snapshot != null) snapshot.players().forEach(entry -> list.append(new PlayerRow(entry)));
+        if (snapshot != null)
+            snapshot.players().forEach(entry -> list.append(new PlayerRow(entry)));
         list.setScrollAmount(scroll);
     }
 
@@ -106,7 +132,8 @@ public final class FeedingSettingsScreen extends Screen {
     }
 
     private void toggle(PlayerRow row) {
-        if (loading || pending.containsKey(row.entry.id()) || minecraft.getConnection() == null) return;
+        if (loading || pending.containsKey(row.entry.id()) || minecraft.getConnection() == null)
+            return;
         int changeId = ++serial;
         pending.put(row.entry.id(), changeId);
         waitTicks = 0;
@@ -137,26 +164,59 @@ public final class FeedingSettingsScreen extends Screen {
         if (!loading && snapshot != null && snapshot.players().isEmpty()) {
             graphics.drawCenteredString(font, text("empty"), width / 2, 89, 0xAAAAAA);
         }
-        Component footer = snapshot == null ? status : text("page", page + 1, snapshot.pages(), snapshot.total());
+        Component footer =
+                snapshot == null
+                        ? status
+                        : text("page", page + 1, snapshot.pages(), snapshot.total());
         graphics.drawCenteredString(font, footer, width / 2, height - 62, 0xDDDDDD);
-        graphics.drawCenteredString(font, status.getString().isEmpty() ? text("defaults") : status,
-                width / 2, height - 39, pending.isEmpty() ? 0xAACCBB : 0xFFD37A);
+        graphics.drawCenteredString(
+                font,
+                status.getString().isEmpty() ? text("defaults") : status,
+                width / 2,
+                height - 39,
+                pending.isEmpty() ? 0xAACCBB : 0xFFD37A);
     }
 
-    @Override public boolean isPauseScreen() { return false; }
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
 
     private final class PlayerList extends ObjectSelectionList<PlayerRow> {
         PlayerList(int panel, int top, int bottom) {
-            super(FeedingSettingsScreen.this.minecraft, panel, FeedingSettingsScreen.this.height, top, bottom, 28);
+            super(
+                    FeedingSettingsScreen.this.minecraft,
+                    panel,
+                    FeedingSettingsScreen.this.height,
+                    top,
+                    bottom,
+                    28);
             setRenderBackground(false);
             setRenderTopAndBottom(false);
         }
-        void reset() { clearEntries(); }
-        void append(PlayerRow row) { addEntry(row); }
-        @Override public int getRowWidth() { return width - 14; }
-        @Override protected int getScrollbarPosition() { return getRight() - 6; }
-        @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            if ((keyCode == GLFW.GLFW_KEY_SPACE || keyCode == GLFW.GLFW_KEY_ENTER) && getSelected() != null) {
+
+        void reset() {
+            clearEntries();
+        }
+
+        void append(PlayerRow row) {
+            addEntry(row);
+        }
+
+        @Override
+        public int getRowWidth() {
+            return width - 14;
+        }
+
+        @Override
+        protected int getScrollbarPosition() {
+            return getRight() - 6;
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            if ((keyCode == GLFW.GLFW_KEY_SPACE || keyCode == GLFW.GLFW_KEY_ENTER)
+                    && getSelected() != null) {
                 toggle(getSelected());
                 return true;
             }
@@ -173,27 +233,48 @@ public final class FeedingSettingsScreen extends Screen {
             allowed = entry.allowed();
         }
 
-        @Override public Component getNarration() {
+        @Override
+        public Component getNarration() {
             return text("narration", entry.name(), text(allowed ? "allowed" : "denied"));
         }
 
         @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int rowWidth, int rowHeight,
-                int mouseX, int mouseY, boolean hovering, float partialTick) {
+        public void render(
+                GuiGraphics graphics,
+                int index,
+                int top,
+                int left,
+                int rowWidth,
+                int rowHeight,
+                int mouseX,
+                int mouseY,
+                boolean hovering,
+                float partialTick) {
             boolean enabled = !loading && !pending.containsKey(entry.id());
-            graphics.fill(left, top, left + rowWidth - 2, top + 25,
+            graphics.fill(
+                    left,
+                    top,
+                    left + rowWidth - 2,
+                    top + 25,
                     hovering ? 0x505B6670 : index % 2 == 0 ? 0x202F343B : 0x102F343B);
-            graphics.fill(left + 5, top + 5, left + 21, top + 21, enabled ? 0xFFC4C4C4 : 0xFF777777);
+            graphics.fill(
+                    left + 5, top + 5, left + 21, top + 21, enabled ? 0xFFC4C4C4 : 0xFF777777);
             graphics.fill(left + 6, top + 6, left + 20, top + 20, 0xFF24282B);
             if (allowed) graphics.drawString(font, "✓", left + 8, top + 8, 0x8FE0AD, false);
             String name = font.plainSubstrByWidth(entry.name(), rowWidth - 100);
             graphics.drawString(font, name, left + 30, top + 9, 0xFFFFFF, false);
             Component presence = text(entry.online() ? "online" : "offline");
-            graphics.drawString(font, presence, left + rowWidth - font.width(presence) - 12, top + 9,
-                    entry.online() ? 0x91DCA5 : 0x929AA3, false);
+            graphics.drawString(
+                    font,
+                    presence,
+                    left + rowWidth - font.width(presence) - 12,
+                    top + 9,
+                    entry.online() ? 0x91DCA5 : 0x929AA3,
+                    false);
         }
 
-        @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (button != 0) return false;
             list.setSelected(this);
             toggle(this);

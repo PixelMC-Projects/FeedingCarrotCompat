@@ -28,19 +28,30 @@ public final class FeedingClient {
             }
         }
         Player target = target(mc);
-        if (mc.player == null || mc.level == null || mc.screen != null || !mc.isWindowActive()
-                || !mc.options.keyUse.isDown() || target == null || mc.player.isUsingItem()) {
+        if (mc.player == null
+                || mc.level == null
+                || mc.screen != null
+                || !mc.isWindowActive()
+                || !mc.options.keyUse.isDown()
+                || target == null
+                || mc.player.isUsingItem()) {
             stop(mc);
             deniedTarget = -1;
             return;
         }
         if (deniedTarget == target.getId()) return;
         deniedTarget = -1;
-        if (active != null && (active.target != target.getId() || active.slot != mc.player.getInventory().selected
-                || !ItemStack.matches(active.food, mc.player.getMainHandItem()))) stop(mc);
+        if (active != null
+                && (active.target != target.getId()
+                        || active.slot != mc.player.getInventory().selected
+                        || !ItemStack.matches(active.food, mc.player.getMainHandItem()))) stop(mc);
         if (active == null) {
-            active = new Active(++serial, target.getId(), mc.player.getInventory().selected,
-                    mc.player.getMainHandItem().copy());
+            active =
+                    new Active(
+                            ++serial,
+                            target.getId(),
+                            mc.player.getInventory().selected,
+                            mc.player.getMainHandItem().copy());
             FeedNetwork.sendInput(FeedNetwork.START, active.sequence, active.target);
         } else {
             FeedNetwork.sendInput(FeedNetwork.PULSE, active.sequence, active.target);
@@ -58,14 +69,19 @@ public final class FeedingClient {
     }
 
     private static Player target(Minecraft mc) {
-        if (mc.player == null || !mc.player.getMainHandItem().isEdible() || mc.player.isSpectator()) return null;
-        return mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player player
-                && player != mc.player ? player : null;
+        if (mc.player == null || !mc.player.getMainHandItem().isEdible() || mc.player.isSpectator())
+            return null;
+        return mc.hitResult instanceof EntityHitResult hit
+                        && hit.getEntity() instanceof Player player
+                        && player != mc.player
+                ? player
+                : null;
     }
 
     private static void stop(Minecraft mc) {
         if (active != null) {
-            if (mc.getConnection() != null) FeedNetwork.sendInput(FeedNetwork.STOP, active.sequence, active.target);
+            if (mc.getConnection() != null)
+                FeedNetwork.sendInput(FeedNetwork.STOP, active.sequence, active.target);
             active = null;
             if (mc.player != null) mc.player.displayClientMessage(Component.empty(), true);
         }
@@ -76,27 +92,38 @@ public final class FeedingClient {
         Minecraft mc = Minecraft.getInstance();
         if (packet.status() == FeedNetwork.PROGRESS) {
             if (mc.player != null && packet.duration() > 0) {
-                mc.player.displayClientMessage(Component.translatable("message.feedingcarrotcompat.progress",
-                        Math.min(100, packet.ticks() * 100 / packet.duration())), true);
+                mc.player.displayClientMessage(
+                        Component.translatable(
+                                "message.feedingcarrotcompat.progress",
+                                Math.min(100, packet.ticks() * 100 / packet.duration())),
+                        true);
             }
         } else {
             if (packet.status() == FeedNetwork.DENIED) deniedTarget = active.target;
             active = null;
-            if (mc.player != null) mc.player.displayClientMessage(packet.status() == FeedNetwork.COMPLETE
-                    ? Component.translatable("message.feedingcarrotcompat.complete")
-                    : packet.status() == FeedNetwork.DENIED ? Component.translatable("message.feedingcarrotcompat.denied")
-                    : Component.empty(), true);
+            if (mc.player != null)
+                mc.player.displayClientMessage(
+                        packet.status() == FeedNetwork.COMPLETE
+                                ? Component.translatable("message.feedingcarrotcompat.complete")
+                                : packet.status() == FeedNetwork.DENIED
+                                        ? Component.translatable(
+                                                "message.feedingcarrotcompat.denied")
+                                        : Component.empty(),
+                        true);
         }
     }
 
     static void settings(FeedNetwork.SettingsPage page) {
-        if (Minecraft.getInstance().screen instanceof FeedingSettingsScreen screen) screen.receive(page);
+        if (Minecraft.getInstance().screen instanceof FeedingSettingsScreen screen)
+            screen.receive(page);
     }
 
     static void permission(FeedNetwork.PermissionAck ack) {
-        if (Minecraft.getInstance().screen instanceof FeedingSettingsScreen screen) screen.receive(ack);
+        if (Minecraft.getInstance().screen instanceof FeedingSettingsScreen screen)
+            screen.receive(ack);
     }
 
     private record Active(int sequence, int target, int slot, ItemStack food) {}
+
     private FeedingClient() {}
 }

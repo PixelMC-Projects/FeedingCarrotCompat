@@ -21,14 +21,27 @@ public final class FeedingPreferences extends SavedData {
     private boolean historyImported;
 
     static FeedingPreferences get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                FeedingPreferences::load, FeedingPreferences::new, DATA_NAME);
+        return server.overworld()
+                .getDataStorage()
+                .computeIfAbsent(FeedingPreferences::load, FeedingPreferences::new, DATA_NAME);
     }
 
-    boolean historyImported() { return historyImported; }
-    void finishImport() { historyImported = true; setDirty(); }
-    Map<UUID, String> players() { return Map.copyOf(players); }
-    boolean knows(UUID player) { return players.containsKey(player); }
+    boolean historyImported() {
+        return historyImported;
+    }
+
+    void finishImport() {
+        historyImported = true;
+        setDirty();
+    }
+
+    Map<UUID, String> players() {
+        return Map.copyOf(players);
+    }
+
+    boolean knows(UUID player) {
+        return players.containsKey(player);
+    }
 
     void remember(UUID id, String name, boolean confirmedHuman) {
         if (!confirmedHuman && fakeOnly.contains(id)) return;
@@ -97,25 +110,27 @@ public final class FeedingPreferences extends SavedData {
         root.putInt("Version", 1);
         root.putBoolean("HistoryImported", historyImported);
         ListTag profiles = new ListTag();
-        players.forEach((id, name) -> {
-            CompoundTag player = uuidTag(id);
-            player.putString("Name", name);
-            player.putBoolean("ConfirmedHuman", confirmedHumans.contains(id));
-            profiles.add(player);
-        });
+        players.forEach(
+                (id, name) -> {
+                    CompoundTag player = uuidTag(id);
+                    player.putString("Name", name);
+                    player.putBoolean("ConfirmedHuman", confirmedHumans.contains(id));
+                    profiles.add(player);
+                });
         root.put("Players", profiles);
         ListTag bots = new ListTag();
         fakeOnly.forEach(id -> bots.add(uuidTag(id)));
         root.put("FakeOnly", bots);
         ListTag permissions = new ListTag();
-        denied.forEach((recipient, blocked) -> {
-            CompoundTag permission = new CompoundTag();
-            permission.putUUID("Recipient", recipient);
-            ListTag entries = new ListTag();
-            blocked.forEach(id -> entries.add(uuidTag(id)));
-            permission.put("Denied", entries);
-            permissions.add(permission);
-        });
+        denied.forEach(
+                (recipient, blocked) -> {
+                    CompoundTag permission = new CompoundTag();
+                    permission.putUUID("Recipient", recipient);
+                    ListTag entries = new ListTag();
+                    blocked.forEach(id -> entries.add(uuidTag(id)));
+                    permission.put("Denied", entries);
+                    permissions.add(permission);
+                });
         root.put("Permissions", permissions);
         return root;
     }

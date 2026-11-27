@@ -69,7 +69,8 @@ public final class FeedingServer {
         }
         if (action != FeedNetwork.PULSE) return;
         Session session = SESSIONS.get(feeder.getUUID());
-        if (session == null || session.sequence != sequence || session.target.getId() != targetId) return;
+        if (session == null || session.sequence != sequence || session.target.getId() != targetId)
+            return;
         if (session.timer.expired(clock) || !valid(feeder, session)) {
             cancel(feeder, session);
             return;
@@ -80,24 +81,41 @@ public final class FeedingServer {
             if (clock >= TARGET_COOLDOWN.getOrDefault(session.target.getUUID(), 0L)) {
                 if (finishFeed(feeder, session.target)) {
                     TARGET_COOLDOWN.put(session.target.getUUID(), clock + 20);
-                    FeedNetwork.feedback(feeder, sequence, FeedNetwork.COMPLETE, session.timer.duration, session.timer.duration);
+                    FeedNetwork.feedback(
+                            feeder,
+                            sequence,
+                            FeedNetwork.COMPLETE,
+                            session.timer.duration,
+                            session.timer.duration);
                 } else FeedNetwork.feedback(feeder, sequence, FeedNetwork.DENIED, 0, 0);
             } else {
                 FeedNetwork.feedback(feeder, sequence, FeedNetwork.CANCEL, 0, 0);
             }
         } else if (clock % 4 == 0) {
-            FeedNetwork.feedback(feeder, sequence, FeedNetwork.PROGRESS, session.timer.elapsed(clock), session.timer.duration);
+            FeedNetwork.feedback(
+                    feeder,
+                    sequence,
+                    FeedNetwork.PROGRESS,
+                    session.timer.elapsed(clock),
+                    session.timer.duration);
         }
     }
 
     static boolean canFeed(ServerPlayer feeder, ServerPlayer target) {
         ItemStack food = feeder.getMainHandItem();
-        if (feeder == target || !feeder.isAlive() || !target.isAlive()
-                || feeder.isSpectator() || target.isSpectator() || feeder.isUsingItem()
-                || feeder.level() != target.level() || !food.isEdible() || !permitted(feeder, target)) return false;
+        if (feeder == target
+                || !feeder.isAlive()
+                || !target.isAlive()
+                || feeder.isSpectator()
+                || target.isSpectator()
+                || feeder.isUsingItem()
+                || feeder.level() != target.level()
+                || !food.isEdible()
+                || !permitted(feeder, target)) return false;
         String id = String.valueOf(ForgeRegistries.ITEMS.getKey(food.getItem()));
         if (FeedPlayerConfig.foodBlacklist.get().contains(id)
-                || target.getFoodData().getFoodLevel() >= FeedPlayerConfig.canBeFedBelowHungerOf.get()) return false;
+                || target.getFoodData().getFoodLevel()
+                        >= FeedPlayerConfig.canBeFedBelowHungerOf.get()) return false;
         if (!feeder.canReach(target, 0) || !feeder.hasLineOfSight(target)) return false;
         Vec3 eye = feeder.getEyePosition();
         Vec3 end = eye.add(feeder.getLookAngle().scale(feeder.getEntityReach()));
@@ -120,14 +138,20 @@ public final class FeedingServer {
         ItemStack held = feeder.getMainHandItem();
         ItemStack before = held.copy();
         // Use a copy for creative feeders so finishUsingItem cannot shrink their hand.
-        ItemStack consumed = (feeder.getAbilities().instabuild ? held.copy() : held)
-                .finishUsingItem(target.level(), target);
+        ItemStack consumed =
+                (feeder.getAbilities().instabuild ? held.copy() : held)
+                        .finishUsingItem(target.level(), target);
         // This is the normal Forge Finish event, with the RECIPIENT and the stack
         // from BEFORE consumption. SOL Carrot owns deduplication, HP and sync.
         ItemStack result = ForgeEventFactory.onItemUseFinish(target, before, 0, consumed);
-        if (!feeder.getAbilities().instabuild) feeder.setItemInHand(InteractionHand.MAIN_HAND, result);
-        target.displayClientMessage(Component.translatable("info.letmefeedyou.success",
-                feeder.getDisplayName().getString(), before.getHoverName()), true);
+        if (!feeder.getAbilities().instabuild)
+            feeder.setItemInHand(InteractionHand.MAIN_HAND, result);
+        target.displayClientMessage(
+                Component.translatable(
+                        "info.letmefeedyou.success",
+                        feeder.getDisplayName().getString(),
+                        before.getHoverName()),
+                true);
         feeder.getInventory().setChanged();
         feeder.containerMenu.broadcastChanges();
         return true;
@@ -137,7 +161,8 @@ public final class FeedingServer {
         Iterator<Session> it = SESSIONS.values().iterator();
         while (it.hasNext()) {
             Session session = it.next();
-            if (session.target.getUUID().equals(recipient.getUUID()) && !permitted(session.feeder, recipient)) {
+            if (session.target.getUUID().equals(recipient.getUUID())
+                    && !permitted(session.feeder, recipient)) {
                 it.remove();
                 FeedNetwork.feedback(session.feeder, session.sequence, FeedNetwork.DENIED, 0, 0);
             }
@@ -146,8 +171,12 @@ public final class FeedingServer {
 
     private static void cancel(ServerPlayer feeder, Session session) {
         SESSIONS.remove(feeder.getUUID());
-        FeedNetwork.feedback(feeder, session.sequence,
-                permitted(feeder, session.target) ? FeedNetwork.CANCEL : FeedNetwork.DENIED, 0, 0);
+        FeedNetwork.feedback(
+                feeder,
+                session.sequence,
+                permitted(feeder, session.target) ? FeedNetwork.CANCEL : FeedNetwork.DENIED,
+                0,
+                0);
     }
 
     @SubscribeEvent
@@ -159,8 +188,14 @@ public final class FeedingServer {
             Session session = it.next();
             if (session.timer.expired(clock) || !valid(session.feeder, session)) {
                 it.remove();
-                FeedNetwork.feedback(session.feeder, session.sequence,
-                        permitted(session.feeder, session.target) ? FeedNetwork.CANCEL : FeedNetwork.DENIED, 0, 0);
+                FeedNetwork.feedback(
+                        session.feeder,
+                        session.sequence,
+                        permitted(session.feeder, session.target)
+                                ? FeedNetwork.CANCEL
+                                : FeedNetwork.DENIED,
+                        0,
+                        0);
             }
         }
         TARGET_COOLDOWN.entrySet().removeIf(entry -> entry.getValue() <= clock);
@@ -175,13 +210,18 @@ public final class FeedingServer {
     }
 
     @SubscribeEvent
-    public void stopped(ServerStoppedEvent event) { SESSIONS.clear(); TARGET_COOLDOWN.clear(); clock = 0; }
+    public void stopped(ServerStoppedEvent event) {
+        SESSIONS.clear();
+        TARGET_COOLDOWN.clear();
+        clock = 0;
+    }
 
     private static final class Session {
         final ServerPlayer feeder, target;
         final int sequence, slot;
         final ItemStack food;
         final HoldTimer timer;
+
         Session(ServerPlayer feeder, ServerPlayer target, int sequence, long now) {
             this.feeder = feeder;
             this.target = target;

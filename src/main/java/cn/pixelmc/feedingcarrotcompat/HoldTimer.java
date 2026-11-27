@@ -12,11 +12,17 @@ final class HoldTimer {
         this.duration = Math.max(20, duration);
     }
 
-    boolean expired(long now) { return now - lastPulse > MAX_SILENCE; }
+    boolean expired(long now) {
+        return now - lastPulse > MAX_SILENCE;
+    }
+
     boolean pulse(long now) {
         if (expired(now)) return false;
         lastPulse = now;
         return now - started >= duration;
     }
-    int elapsed(long now) { return (int) Math.min(duration, now - started); }
+
+    int elapsed(long now) {
+        return (int) Math.min(duration, now - started);
+    }
 }
